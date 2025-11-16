@@ -1,0 +1,44 @@
+services:
+  app:
+    build:
+      context: .
+    ports:
+      - "3000:3000"
+    environment:
+      - DATABASE_URL=postgresql://user:pass@db:5432/txkabir
+      - NODE_ENV=development
+      - JWT_SECRET=a3f8e9c2b1d4567890abcdef12345678901234567890abcdef1234567890abcd
+      - JWT_EXPIRES_IN=1h
+      - JWT_REFRESH_EXPIRES_IN=7d
+      - CORS_ORIGIN=*
+    depends_on:
+      - db
+
+  db:
+    image: postgres
+    environment:
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=pass
+      - POSTGRES_DB=txkabir
+    volumes:
+      - /data:/var/lib/postgresql
+    ports:
+      - "5432:5432"
+
+  seed:
+    build:
+      context: .
+    depends_on:
+      - db
+    environment:
+      - DATABASE_URL=postgresql://user:pass@db:5432/txkabir
+    command: >
+      sh -c "
+        npm install -g ts-node &&
+        npx prisma generate &&
+        ts-node prisma/seed.ts
+      "
+
+volumes:
+  pgdata:
+    driver: local
